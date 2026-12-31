@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kongens nytårstale quiz</title>
+<meta name="claude:search" content="Et dansk selskabsspil til kongens nytårstale. Hver spiller åbner siden på sin telefon via en QR-kode, gætter på hvad kongen nævner i talen, og krydser af undervejs, mens point tælles op. Mørkeblå og guld nytårsstil med store plus- og minus-knapper. Også kendt som nytårstale-bingo eller tipskupon til nytårstalen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: én smal kolonne til telefon, ét spørgsmål ad gangen, store trykflader. Ét tema: nytårsnat. */
+  --night:#0d1633;
+  --panel:#18244d;
+  --line:#2c3a6e;
+  --gold:#f2c14e;
+  --ja:#2fbf8f;
+  --nej:#ef5d6c;
+  --ink:#f6f3ea;
+  --muted:#a9b2d3;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;
+  background-image:radial-gradient(circle at 15% 0%,#22306a 0,transparent 45%),radial-gradient(circle at 90% 10%,#3a2a55 0,transparent 40%)}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:18px;min-height:100%}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
+h1{font-size:clamp(34px,10vw,48px);font-weight:800}
+h1 em{font-style:normal;color:var(--gold)}
+h2{font-size:26px;font-weight:800}
+p{margin:0}
+.muted{color:var(--muted)}
+.crown{width:64px;height:44px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+label{font-weight:600;font-size:15px}
+input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--night);border:2px solid var(--line);border-radius:12px;padding:13px 14px}
+button{font:inherit;font-weight:700;color:var(--night);border:0;border-radius:14px;padding:15px 18px;cursor:pointer;background:var(--gold);touch-action:manipulation}
+button:active{transform:translateY(2px)}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button.small{padding:9px 13px;font-size:15px;border-radius:10px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.steps{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:baseline}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:800;color:var(--gold);min-width:16px}
+#qr{background:#fff;padding:12px;border-radius:12px;align-self:center;line-height:0}
+#qr img,#qr canvas{width:200px;height:200px;max-width:100%}
+.link{word-break:break-all;font-size:14px;color:var(--muted);text-align:center}
+/* gæt */
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .25s}
+.count{font-size:14px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between}
+.q{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:190px}
+.q .lead{color:var(--gold);font-weight:700}
+.q h2{font-size:clamp(28px,8vw,38px)}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answers.mc{grid-template-columns:1fr}
+.answers button{min-height:120px;font-family:var(--display);font-weight:800;color:#06221a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.answers .sym{font-size:64px;line-height:1}
+.answers .word{font-family:var(--body);font-size:15px;font-weight:700}
+.answers.mc button{min-height:62px;font-size:20px;text-align:left}
+.a0{background:var(--ja)}.a1{background:var(--nej)}.a2{background:var(--gold)}.a3{background:#7fb2ff}
+/* live */
+.score{position:sticky;top:0;z-index:2;background:var(--night);border-bottom:1px solid var(--line);margin:0 -16px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.score b{font-family:var(--display);font-size:30px;color:var(--gold);font-variant-numeric:tabular-nums}
+.rows{display:flex;flex-direction:column;gap:10px}
+.row{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.row.hit{border-left-color:var(--ja)}.row.miss{border-left-color:var(--nej)}
+.row .t{font-weight:700}
+.row .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.chip{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--night);color:var(--muted)}
+.tog{display:flex;flex-wrap:wrap;gap:6px}
+.tog button{background:var(--night);color:var(--ink);border:2px solid var(--line);padding:8px 12px;font-size:14px;border-radius:10px}
+.tog button[aria-pressed=true]{background:var(--gold);color:var(--night);border-color:var(--gold)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{aspect-ratio:1;min-width:0;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;overflow-wrap:anywhere}
+.tile .tt{font-size:17px;font-weight:700;line-height:1.2}
+.tile .tg{font-size:13px;font-weight:700;color:var(--muted)}
+.tile[aria-pressed=true]{background:var(--ja);border-color:var(--ja);color:#06221a}
+.tile[aria-pressed=true] .tg{color:#06221a}
+/* resultat */
+.big{font-family:var(--display);font-weight:800;font-size:clamp(64px,22vw,110px);color:var(--gold);line-height:1;font-variant-numeric:tabular-nums}
+.center{text-align:center;align-items:center}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// Linket QR-koden peger på. Sættes til sidens delte adresse.
+const SHARE_URL = "https://wayward-blip.github.io/nytaarstale-quiz/";
+
+const YN = ["+","−"];
+const YN_WORD = ["sker","sker ikke"];
+const QUESTIONS = [
+  {id:"groenland", t:"Grønland"},
+  {id:"faeroerne", t:"Færøerne"},
+  {id:"mary", t:"Dronning Mary ved navn"},
+  {id:"margrethe", t:"Dronning Margrethe eller “min mor”"},
+  {id:"christian", t:"Kronprins Christian ved navn"},
+  {id:"ukraine", t:"Ukraine"},
+  {id:"soldater", t:"Danske soldater eller udsendte"},
+  {id:"usa", t:"USA eller den amerikanske præsident"},
+  {id:"ai", t:"Kunstig intelligens"},
+  {id:"klima", t:"Klimaet eller naturen"},
+  {id:"skaerme", t:"Mobiler, skærme eller sociale medier"},
+  {id:"valg", t:"Folketingsvalg eller demokratiet"},
+  {id:"sport", t:"Sport: landshold, OL eller VM"},
+  {id:"ensomme", t:"De ensomme eller dem, der har det svært"},
+  {id:"unge", t:"De unge"},
+  {id:"sydslesvig", t:"Det danske mindretal i Sydslesvig"},
+  {id:"europa", t:"Europa eller EU"},
+  {id:"politi", t:"En hilsen til politiet eller beredskabet"},
+  {id:"forbundne", t:"Ordet “forbundne” fra hans valgsprog"},
+  {id:"haab", t:"Ordet “håb”"},
+  {id:"anekdote", t:"En personlig oplevelse fra året"},
+  {id:"citat", t:"Et citat fra en sang, salme eller et digt"},
+  {id:"slips-blaat", bonus:true, t:"Kongen har blåt slips på"},
+  {id:"over-12-min", bonus:true, t:"Talen varer over 12 minutter"},
+  {id:"gud-bevare", bonus:true, t:"De allersidste ord er “Gud bevare Danmark”"}
+];
+const MAX = QUESTIONS.reduce((s,q)=>s+(q.bonus?200:100),0);
+const KEY = "nytaarstale-2026";
+
+// state: phase intro|guess|live|result, i = spørgsmål, g = gæt, f = facit (indeks i svarmuligheder)
+let S = {phase:"intro", name:"", i:0, g:{}, f:{}};
+try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.phase) S = Object.assign(S,s); }catch(e){}
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+
+const app = document.getElementById("app");
+const el = (tag, props={}, kids=[]) => {
+  const n = document.createElement(tag);
+  for(const k in props){ if(k==="text") n.textContent = props[k]; else if(k==="on") for(const e in props.on) n.addEventListener(e, props.on[e]); else n.setAttribute(k, props[k]); }
+  [].concat(kids).forEach(c => c && n.append(c));
+  return n;
+};
+const opts = () => YN;
+const score = () => QUESTIONS.reduce((s,q)=> s + (S.f[q.id]!==undefined && S.f[q.id]===S.g[q.id] ? (q.bonus?200:100) : 0), 0);
+const go = phase => { S.phase = phase; save(); render(); scrollTo(0,0); };
+
+function crown(){
+  const d = el("div");
+  d.innerHTML = '<svg class="crown" viewBox="0 0 64 44" aria-hidden="true"><path d="M6 36 2 10l15 12L32 3l15 19 15-12-4 26z" fill="#f2c14e"/><rect x="6" y="37" width="52" height="6" rx="2" fill="#f2c14e"/><circle cx="32" cy="27" r="4" fill="#ef5d6c"/><circle cx="17" cy="30" r="2.5" fill="#0d1633"/><circle cx="47" cy="30" r="2.5" fill="#0d1633"/></svg>';
+  return d.firstChild;
+}
+
+function intro(){
+  const name = el("input",{type:"text",id:"spillernavn",maxlength:"24",autocomplete:"off",placeholder:"Fx Onkel Jens",value:S.name});
+  const start = () => { S.name = name.value.trim() || "Anonym gæst"; S.i = 0; go("guess"); };
+  const form = el("form",{class:"card",on:{submit:e=>{e.preventDefault();start();}}},[
+    el("label",{for:"spillernavn",text:"Dit navn"}), name,
+    el("button",{type:"submit",text:"Start og afgiv dine gæt"})
+  ]);
+  const url = SHARE_URL || "";
+  const qrBox = el("div",{id:"qr"});
+  const invite = el("div",{class:"card"},[
+    el("h2",{text:"Få de andre med"}),
+    el("p",{class:"muted",text:"Lad gæsterne scanne koden med telefonens kamera. Alle spiller på deres egen telefon."}),
+    qrBox,
+    el("p",{class:"link",text:url})
+  ]);
+  if(!url) invite.hidden = true;
+  app.replaceChildren(
+    crown(),
+    el("h1",{},[document.createTextNode("Hvad siger "),el("em",{text:"kongen"}),document.createTextNode(" i aften?")]),
+    el("p",{class:"muted",text:"Nytårstalen sendes 31. december kl. 18.00. Gæt inden da, og kryds af, mens han taler."}),
+    el("ol",{class:"steps"},[
+      el("li",{text:"Gæt plus eller minus til "+QUESTIONS.filter(q=>!q.bonus).length+" emner og 3 bonusspørgsmål. Plus betyder, at det sker. Minus, at det ikke sker."}),
+      el("li",{text:"Under talen trykker du på det, kongen faktisk siger."}),
+      el("li",{text:"Flest point vinder. Maksimum er "+MAX+"."})
+    ]),
+    form, invite
+  );
+  if(url && window.QRCode){ try{ new QRCode(qrBox,{text:url,width:400,height:400,correctLevel:QRCode.CorrectLevel.M}); }catch(e){ qrBox.hidden = true; } }
+  else qrBox.hidden = true;
+}
+
+function guess(){
+  const q = QUESTIONS[S.i], n = QUESTIONS.length;
+  const pick = k => { S.g[q.id] = k; if(S.i < n-1){ S.i++; save(); render(); } else go("live"); };
+  app.replaceChildren(
+    el("div",{class:"count"},[el("span",{text:"Spørgsmål "+(S.i+1)+" af "+n}),el("span",{text:S.name})]),
+    el("div",{class:"bar"},el("i",{style:"width:"+(S.i/n*100)+"%"})),
+    el("div",{class:"q"},[
+      el("p",{class:"lead",text:q.bonus ? "Bonus · 200 point" : "Nævner kongen …"}),
+      el("h2",{text:q.bonus ? q.t : q.t+"?"})
+    ]),
+    el("div",{class:"answers"}, YN.map((o,k)=>el("button",{type:"button",class:"a"+k,"aria-label":(k?"Minus: ":"Plus: ")+"det "+YN_WORD[k],on:{click:()=>pick(k)}},[el("span",{class:"sym",text:o}),el("span",{class:"word",text:"Det "+YN_WORD[k]})]))),
+    S.i>0 ? el("button",{type:"button",class:"ghost small",text:"Tilbage til forrige spørgsmål",on:{click:()=>{S.i--;save();render();}}}) : null
+  );
+}
+
+function tileFor(q, onChange){
+  const b = el("button",{type:"button",class:"tile"},[
+    el("span",{class:"tt",text:q.t}),
+    el("span",{class:"tg",text:"Dit gæt: "+(S.g[q.id]===undefined ? "intet" : YN[S.g[q.id]])})
+  ]);
+  const paint = () => b.setAttribute("aria-pressed", String(S.f[q.id]===0));
+  b.addEventListener("click",()=>{ if(S.f[q.id]===0) delete S.f[q.id]; else S.f[q.id] = 0; save(); paint(); onChange(); });
+  paint();
+  return b;
+}
+
+function live(){
+  const pts = el("b",{text:String(score())});
+  QUESTIONS.forEach(q=>{ if(S.f[q.id]!==0) delete S.f[q.id]; });
+  const upd = () => { pts.textContent = String(score()); };
+  app.replaceChildren(
+    el("div",{class:"score"},[el("div",{},[el("div",{class:"chip",text:S.name}),]), el("div",{},[pts, document.createTextNode(" point")])]),
+    el("h2",{text:"Kryds af under talen"}),
+    el("p",{class:"muted",text:"Tryk på feltet, når du hører emnet, så bliver det grønt. Tryk igen for at fortryde."}),
+    el("div",{class:"tiles"}, QUESTIONS.map(q=>tileFor(q,upd))),
+    el("button",{type:"button",text:"Talen er slut. Vis mit resultat",on:{click:()=>{
+      QUESTIONS.forEach(q=>{ if(S.f[q.id]!==0) S.f[q.id] = 1; });
+      go("result");
+    }}})
+  );
+}
+
+function result(){
+  const p = score(), share = p/MAX;
+  const title = share>=.85 ? "Kongelig hofspåmand" : share>=.7 ? "Ridder af Nytårstalen" : share>=.5 ? "Trofast undersåt" : share>=.3 ? "Sov vist under talen" : "Hofnar";
+  const right = QUESTIONS.filter(q=>S.f[q.id]===S.g[q.id]).length;
+  const msg = el("p",{class:"muted",role:"status"});
+  const confirmBox = el("div",{class:"card",hidden:""},[
+    el("p",{text:"Vil du slette dine gæt og starte helt forfra?"}),
+    el("button",{type:"button",text:"Ja, slet og start forfra",on:{click:()=>{ S = {phase:"intro",name:S.name,i:0,g:{},f:{}}; go("intro"); }}}),
+    el("button",{type:"button",class:"ghost",text:"Nej, behold mit resultat",on:{click:()=>{confirmBox.hidden=true;}}})
+  ]);
+  app.replaceChildren(
+    el("div",{class:"card center"},[
+      crown(),
+      el("p",{class:"muted",text:S.name+" fik"}),
+      el("div",{class:"big",text:String(p)}),
+      el("p",{text:"point ud af "+MAX+" · "+right+" af "+QUESTIONS.length+" rigtige"}),
+      el("h2",{text:title})
+    ]),
+    el("button",{type:"button",text:"Kopiér mit resultat",on:{click:async()=>{
+      const txt = S.name+": "+p+" point i nytårstale-quizzen ("+title+")";
+      try{ await navigator.clipboard.writeText(txt); msg.textContent = "Kopieret. Sæt det ind i familiechatten."; }catch(e){ msg.textContent = txt; }
+    }}}),
+    msg,
+    el("button",{type:"button",class:"ghost",text:"Ret mine afkrydsninger",on:{click:()=>go("live")}}),
+    el("button",{type:"button",class:"ghost",text:"Start forfra",on:{click:()=>{confirmBox.hidden=false;}}}),
+    confirmBox,
+    el("p",{class:"muted center",text:"Gud bevare Danmark. Og godt nytår!"})
+  );
+}
+
+function render(){ ({intro,guess,live,result}[S.phase] || intro)(); }
+render();
+</script>
+</body>
+</html>
