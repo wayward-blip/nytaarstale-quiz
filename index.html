@@ -80,6 +80,7 @@ button.small{padding:9px 13px;font-size:15px;border-radius:10px}
 .tile .tg{font-size:13px;font-weight:700;color:var(--muted)}
 .tile[aria-pressed=true]{background:var(--ja);border-color:var(--ja);color:#06221a}
 .tile[aria-pressed=true] .tg{color:#06221a}
+.tile.minus[aria-pressed=true]{background:var(--nej);border-color:var(--nej)}
 /* resultat */
 .big{font-family:var(--display);font-weight:800;font-size:clamp(64px,22vw,110px);color:var(--gold);line-height:1;font-variant-numeric:tabular-nums}
 .center{text-align:center;align-items:center}
@@ -196,7 +197,7 @@ function guess(){
 }
 
 function tileFor(q, onChange){
-  const b = el("button",{type:"button",class:"tile"},[
+  const b = el("button",{type:"button",class:"tile"+(S.g[q.id]===1?" minus":"")},[
     el("span",{class:"tt",text:q.t}),
     el("span",{class:"tg",text:"Dit gæt: "+(S.g[q.id]===undefined ? "intet" : YN[S.g[q.id]])})
   ]);
@@ -213,7 +214,7 @@ function live(){
   app.replaceChildren(
     el("div",{class:"score"},[el("div",{},[el("div",{class:"chip",text:S.name}),]), el("div",{},[pts, document.createTextNode(" point")])]),
     el("h2",{text:"Kryds af under talen"}),
-    el("p",{class:"muted",text:"Tryk på feltet, når du hører emnet, så bliver det grønt. Tryk igen for at fortryde. Minus-gæt giver point, så længe feltet ikke er grønt."}),
+    el("p",{class:"muted",text:"Tryk på feltet, når du hører emnet, så bliver det grønt, eller rødt hvis du gættede minus. Tryk igen for at fortryde."}),
     el("div",{class:"tiles"}, QUESTIONS.map(q=>tileFor(q,upd))),
     el("button",{type:"button",text:"Talen er slut. Vis mit resultat",on:{click:()=>{
       QUESTIONS.forEach(q=>{ if(S.f[q.id]!==0) S.f[q.id] = 1; });
