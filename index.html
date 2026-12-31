@@ -141,7 +141,12 @@ const el = (tag, props={}, kids=[]) => {
   return n;
 };
 const opts = () => YN;
-const score = () => QUESTIONS.reduce((s,q)=> s + ((S.f[q.id]===0 ? 0 : 1)===S.g[q.id] ? (q.bonus?200:100) : 0), 0);
+// Under talen tæller kun de felter, der er trykket på. Resten gøres op, når talen er slut.
+const score = () => QUESTIONS.reduce((s,q)=>{
+  const said = S.f[q.id]===0, done = S.phase==="result";
+  if(!said && !done) return s;
+  return s + ((said ? 0 : 1)===S.g[q.id] ? (q.bonus?200:100) : -50);
+}, 0);
 const go = phase => { S.phase = phase; save(); render(); scrollTo(0,0); };
 
 function crown(){
@@ -173,7 +178,7 @@ function intro(){
     el("ol",{class:"steps"},[
       el("li",{text:"Gæt plus eller minus til "+QUESTIONS.filter(q=>!q.bonus).length+" emner og 3 bonusspørgsmål. Plus betyder, at det sker. Minus, at det ikke sker."}),
       el("li",{text:"Under talen trykker du på det, kongen faktisk siger."}),
-      el("li",{text:"Flest point vinder. Maksimum er "+MAX+"."})
+      el("li",{text:"Rigtigt gæt giver 100 point, forkert koster 50. Flest point vinder."})
     ]),
     form, invite
   );
@@ -214,7 +219,7 @@ function live(){
   app.replaceChildren(
     el("div",{class:"score"},[el("div",{},[el("div",{class:"chip",text:S.name}),]), el("div",{},[pts, document.createTextNode(" point")])]),
     el("h2",{text:"Kryds af under talen"}),
-    el("p",{class:"muted",text:"Tryk på feltet, når du hører emnet, så bliver det grønt, eller rødt hvis du gættede minus. Tryk igen for at fortryde."}),
+    el("p",{class:"muted",text:"Tryk på feltet, når du hører emnet, så bliver det grønt, eller rødt hvis du gættede minus. Tryk igen for at fortryde. Det, kongen ikke nævner, gøres op, når talen er slut."}),
     el("div",{class:"tiles"}, QUESTIONS.map(q=>tileFor(q,upd))),
     el("button",{type:"button",text:"Talen er slut. Vis mit resultat",on:{click:()=>{
       QUESTIONS.forEach(q=>{ if(S.f[q.id]!==0) S.f[q.id] = 1; });
